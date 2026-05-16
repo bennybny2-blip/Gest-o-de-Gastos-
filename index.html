@@ -1,0 +1,344 @@
+<!DOCTYPE html><html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Gastos</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }body {
+  background: #0f0f0f;
+  color: white;
+  padding: 15px;
+}
+
+.container {
+  max-width: 500px;
+  margin: auto;
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 20px;
+  font-size: 28px;
+}
+
+.card {
+  background: #1b1b1b;
+  padding: 15px;
+  border-radius: 15px;
+  margin-bottom: 15px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.3);
+}
+
+.saldo {
+  text-align: center;
+}
+
+.saldo h2 {
+  margin-top: 10px;
+  font-size: 30px;
+  color: #00ff88;
+}
+
+.resumo {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 15px;
+  gap: 10px;
+}
+
+.box {
+  flex: 1;
+  padding: 12px;
+  border-radius: 12px;
+  text-align: center;
+}
+
+.entrada {
+  background: #103d25;
+  color: #00ff88;
+}
+
+.saida {
+  background: #3d1010;
+  color: #ff5e5e;
+}
+
+input, select, button {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  margin-top: 10px;
+  font-size: 15px;
+}
+
+input, select {
+  background: #2b2b2b;
+  color: white;
+}
+
+button {
+  background: #00ff88;
+  color: black;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+button:hover {
+  opacity: 0.8;
+}
+
+.lista {
+  margin-top: 15px;
+}
+
+.item {
+  background: #222;
+  padding: 12px;
+  border-radius: 10px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-left: 5px solid;
+}
+
+.item.entrada-item {
+  border-color: #00ff88;
+}
+
+.item.saida-item {
+  border-color: #ff5e5e;
+}
+
+.item-info {
+  flex: 1;
+}
+
+.item-info h3 {
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+
+.item-info p {
+  font-size: 13px;
+  color: #bbb;
+}
+
+.valor {
+  font-weight: bold;
+  margin-right: 10px;
+}
+
+.entrada-valor {
+  color: #00ff88;
+}
+
+.saida-valor {
+  color: #ff5e5e;
+}
+
+.acoes {
+  display: flex;
+  gap: 5px;
+}
+
+.acoes button {
+  width: auto;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.btn-excluir {
+  background: #ff3b3b;
+  color: white;
+}
+
+.btn-limpar {
+  background: #444;
+  color: white;
+  margin-top: 10px;
+}
+
+.vazio {
+  text-align: center;
+  color: #888;
+  margin-top: 15px;
+}
+
+.rodape {
+  text-align: center;
+  margin-top: 20px;
+  color: #777;
+  font-size: 13px;
+}
+
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💰 Controle de Gastos</h1><div class="card saldo">
+  <p>Saldo Atual</p>
+  <h2 id="saldo">R$ 0,00</h2>
+
+  <div class="resumo">
+    <div class="box entrada">
+      <p>Entradas</p>
+      <h3 id="entradas">R$ 0,00</h3>
+    </div>
+
+    <div class="box saida">
+      <p>Saídas</p>
+      <h3 id="saidas">R$ 0,00</h3>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Adicionar Movimento</h2>
+
+  <input type="text" id="descricao" placeholder="Descrição" />
+
+  <input type="number" id="valor" placeholder="Valor" step="0.01" />
+
+  <select id="tipo">
+    <option value="entrada">Entrada</option>
+    <option value="saida">Saída</option>
+  </select>
+
+  <input type="date" id="data" />
+
+  <button onclick="adicionarMovimento()">Adicionar</button>
+</div>
+
+<div class="card">
+  <h2>Histórico</h2>
+
+  <div class="lista" id="lista"></div>
+
+  <button class="btn-limpar" onclick="limparTudo()">
+    Limpar Tudo
+  </button>
+</div>
+
+<div class="rodape">
+  Aplicativo simples e leve para Android e navegador.
+</div>
+
+  </div>  <script>
+    let movimentos = JSON.parse(localStorage.getItem('movimentos')) || [];
+
+    function salvarDados() {
+      localStorage.setItem('movimentos', JSON.stringify(movimentos));
+    }
+
+    function formatarMoeda(valor) {
+      return valor.toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL'
+      });
+    }
+
+    function atualizarTela() {
+      const lista = document.getElementById('lista');
+      const saldo = document.getElementById('saldo');
+      const entradas = document.getElementById('entradas');
+      const saidas = document.getElementById('saidas');
+
+      lista.innerHTML = '';
+
+      if (movimentos.length === 0) {
+        lista.innerHTML = '<p class="vazio">Nenhum gasto cadastrado.</p>';
+      }
+
+      let totalEntradas = 0;
+      let totalSaidas = 0;
+
+      movimentos.forEach((movimento, index) => {
+        if (movimento.tipo === 'entrada') {
+          totalEntradas += movimento.valor;
+        } else {
+          totalSaidas += movimento.valor;
+        }
+
+        const div = document.createElement('div');
+        div.classList.add('item');
+        div.classList.add(movimento.tipo === 'entrada' ? 'entrada-item' : 'saida-item');
+
+        div.innerHTML = `
+          <div class="item-info">
+            <h3>${movimento.descricao}</h3>
+            <p>${movimento.data}</p>
+          </div>
+
+          <div class="valor ${movimento.tipo === 'entrada' ? 'entrada-valor' : 'saida-valor'}">
+            ${movimento.tipo === 'entrada' ? '+' : '-'} ${formatarMoeda(movimento.valor)}
+          </div>
+
+          <div class="acoes">
+            <button class="btn-excluir" onclick="excluirMovimento(${index})">
+              X
+            </button>
+          </div>
+        `;
+
+        lista.appendChild(div);
+      });
+
+      const saldoAtual = totalEntradas - totalSaidas;
+
+      saldo.innerText = formatarMoeda(saldoAtual);
+      entradas.innerText = formatarMoeda(totalEntradas);
+      saidas.innerText = formatarMoeda(totalSaidas);
+
+      salvarDados();
+    }
+
+    function adicionarMovimento() {
+      const descricao = document.getElementById('descricao').value;
+      const valor = parseFloat(document.getElementById('valor').value);
+      const tipo = document.getElementById('tipo').value;
+      const data = document.getElementById('data').value;
+
+      if (!descricao || !valor || !data) {
+        alert('Preencha todos os campos!');
+        return;
+      }
+
+      movimentos.unshift({
+        descricao,
+        valor,
+        tipo,
+        data
+      });
+
+      document.getElementById('descricao').value = '';
+      document.getElementById('valor').value = '';
+      document.getElementById('data').value = '';
+
+      atualizarTela();
+    }
+
+    function excluirMovimento(index) {
+      movimentos.splice(index, 1);
+      atualizarTela();
+    }
+
+    function limparTudo() {
+      const confirmar = confirm('Deseja apagar todos os dados?');
+
+      if (confirmar) {
+        movimentos = [];
+        atualizarTela();
+      }
+    }
+
+    atualizarTela();
+  </script></body>
+</html>
